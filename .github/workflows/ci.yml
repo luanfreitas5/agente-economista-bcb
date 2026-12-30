@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --locked --group dev --group quality
+      - run: uv run ruff check src tests app
+      - run: uv run ruff format --check src tests app
+      - run: uv run bandit -c pyproject.toml -r src
+      # Informativo até a base de tipos ser saneada; depois remova continue-on-error.
+      - run: uv run basedpyright
+        continue-on-error: true
+      - run: uv export --frozen --all-groups --no-hashes --no-emit-project -o requirements-audit.txt
+      - run: uv run pip-audit -r requirements-audit.txt --no-deps --disable-pip
