@@ -1,0 +1,16 @@
+site_name: Agente Economista BCB
+theme:
+  name: material
+  language: pt-BR
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: numpy
+nav:
+  - Início: index.md
+  - Arquitetura: arquitetura.md
+  - API: api.md
