@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.venv
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+coverage.xml
+htmlcov/
+site/
+
+# Segredos
+.env
+.streamlit/secrets.toml
+
+# Dados e logs (a estrutura é mantida com .gitkeep)
+data/bronze/*
+data/silver/*
+data/gold/*
+!data/*/.gitkeep
+logs/
+reports/metrics/*
+!reports/metrics/.gitkeep
