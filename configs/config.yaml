@@ -1,0 +1,22 @@
+paths:
+  data_dir: data
+  logs_dir: logs
+  prompts_dir: prompts
+  evals_dir: evals
+  reports_dir: reports
+
+http:
+  timeout_s: 30
+  connect_timeout_s: 10
+  max_attempts: 4
+  base_delay_s: 1.0
+  min_interval_s: 0.3
+
+data:
+  cache_ttl_hours: 12
+  max_rows: 36
+
+observability:
+  log_level: INFO
+  trace_enabled: true
+  capture_content: false
