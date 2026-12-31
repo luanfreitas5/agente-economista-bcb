@@ -74,10 +74,15 @@ class HttpFetcher:
                 reason = f"HTTP {response.status_code}"
                 retry_after = response.headers.get("Retry-After")
             if attempt < settings.max_attempts:
-                delay = settings.base_delay_s * 2 ** (attempt - 1)
-                if retry_after and retry_after.isdigit():
-                    delay = float(retry_after)
-                delay += random.uniform(0, settings.base_delay_s)  # noqa: S311  # nosec B311
+                delay = self._compute_delay(attempt, retry_after)
                 logger.warning("%s; tentativa %d, aguardando %.1fs", reason, attempt, delay)
                 time.sleep(delay)
         raise DataSourceError(f"Falha persistente ({reason}) em {url}")
+
+    def _compute_delay(self, attempt: int, retry_after: str | None) -> float:
+        """Backoff exponencial (ou ``Retry-After``, se numérico) com jitter."""
+        base = self._settings.base_delay_s
+        delay = base * 2 ** (attempt - 1)
+        if retry_after and retry_after.isdigit():
+            delay = float(retry_after)
+        return delay + random.uniform(0, base)  # noqa: S311  # nosec B311

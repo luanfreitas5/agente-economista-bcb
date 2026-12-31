@@ -10,7 +10,7 @@ class SeriesSchema(pa.DataFrameModel):
     date: pl.Date = pa.Field(unique=True, nullable=False)
     value: float = pa.Field(nullable=False, ge=-100, le=1_000_000)
 
-    class Config:
+    class Config(pa.DataFrameModel.Config):
         """Rejeita colunas inesperadas."""
 
         strict = True
@@ -26,7 +26,7 @@ class FocusSchema(pa.DataFrameModel):
     std: float = pa.Field(nullable=True, ge=0)
     respondents: int = pa.Field(nullable=True, ge=0)
 
-    class Config:
+    class Config(pa.DataFrameModel.Config):
         """Rejeita colunas inesperadas."""
 
         strict = True

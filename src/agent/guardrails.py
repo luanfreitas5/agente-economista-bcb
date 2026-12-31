@@ -81,7 +81,7 @@ def collect_known_numbers(results: Iterable[ToolResult]) -> set[float]:
     for result in results:
         if result.status != "ok":
             continue
-        for row in [result.values, *result.data]:
+        for row in (result.values, *result.data):
             known.update(
                 float(v)
                 for v in row.values()

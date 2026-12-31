@@ -30,12 +30,11 @@ class JsonlSpanExporter(SpanExporter):
         with self._path.open("a", encoding="utf-8") as handle:
             for span in spans:
                 row = {
-                    "trace_id": format(span.context.trace_id, "032x"),
+                    "trace_id": format(span.context.trace_id, "032x") if span.context else None,
                     "name": span.name,
                     "status": span.status.status_code.name,
                     "duration_ms": ((span.end_time or 0) - (span.start_time or 0)) / 1e6,
-                    **dict(span.attributes or {}),
-                }
+                } | dict(span.attributes or {})
                 handle.write(json.dumps(row, ensure_ascii=False) + "\n")
         return SpanExportResult.SUCCESS
 

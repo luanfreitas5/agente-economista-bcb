@@ -73,15 +73,18 @@ def add_rolling_accumulated(frame: pl.DataFrame, window: int = 12) -> pl.DataFra
 
 def compute_period_stats(frame: pl.DataFrame) -> dict[str, float]:
     """Primeiro, último, média, mínimo, máximo e contagem de ``value``."""
-    row = frame.sort("date").select(
-        pl.col("value").first().alias("first"),
-        pl.col("value").last().alias("last"),
-        pl.col("value").mean().alias("mean"),
-        pl.col("value").min().alias("min"),
-        pl.col("value").max().alias("max"),
-        pl.len().alias("n"),
+    return (
+        frame.sort("date")
+        .select(
+            pl.col("value").first().alias("first"),
+            pl.col("value").last().alias("last"),
+            pl.col("value").mean().alias("mean"),
+            pl.col("value").min().alias("min"),
+            pl.col("value").max().alias("max"),
+            pl.len().alias("n"),
+        )
+        .row(0, named=True)
     )
-    return row.row(0, named=True)
 
 
 def compute_change_points(frame: pl.DataFrame) -> pl.DataFrame:
@@ -114,14 +117,12 @@ def compute_focus_errors(realized: pl.DataFrame, expectations: pl.DataFrame) -> 
     NoDataError
         Se nenhum mês tiver expectativa e realizado.
     """
-    latest = (
+    result = (
         expectations.filter(pl.col("survey_date") <= pl.col("month").dt.month_end())
         .sort("survey_date")
         .group_by("month")
         .last()
-    )
-    result = (
-        latest.join(realized.rename({"date": "month", "value": "realized"}), on="month")
+        .join(realized.rename({"date": "month", "value": "realized"}), on="month")
         .with_columns((pl.col("realized") - pl.col("median")).alias("error"))
         .select("month", "survey_date", "median", "realized", "error")
         .sort("month")

@@ -8,7 +8,7 @@ import logging
 import re
 from collections.abc import Callable
 from datetime import date
-from typing import Any
+from typing import Any, cast
 
 import polars as pl
 
@@ -245,7 +245,7 @@ class EconomicTools:
                 frame = self._repository.load_series(
                     IPCA, shift_months(current, -months - 3), current
                 )
-                end = frame["date"].max()  # type: ignore[assignment]
+                end = cast(date, frame["date"].max())
             value = calculate_accumulated_window(frame, end, months)
             start = shift_months(end, 1 - months)
             return ToolResult(
