@@ -26,3 +26,6 @@ data/gold/*
 logs/
 reports/metrics/*
 !reports/metrics/.gitkeep
+
+# Auditoria de dependências
+req-audit.txt

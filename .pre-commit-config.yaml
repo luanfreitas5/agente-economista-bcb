@@ -1,6 +1,8 @@
+# Apenas verificações rápidas. Checagens pesadas (tipos, segurança,
+# complexidade, suíte completa) rodam no CI e em `make check`.
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v5.0.0
+    rev: v6.0.0
     hooks:
       - id: check-added-large-files
         args: [--maxkb=1000]
@@ -25,15 +27,21 @@ repos:
         args: [--baseline, .secrets.baseline]
 
   - repo: https://github.com/kynan/nbstripout
-    rev: 0.7.1
+    rev: 0.9.2
     hooks:
       - id: nbstripout
+
+  - repo: https://github.com/commitizen-tools/commitizen
+    rev: v4.21.3
+    hooks:
+      - id: commitizen
+        stages: [commit-msg]
 
   - repo: local
     hooks:
       - id: pytest-smoke
         name: pytest (smoke)
-        entry: uv run pytest -m smoke -q
+        entry: uv run pytest -m smoke -q --no-cov
         language: system
         pass_filenames: false
         types: [python]

@@ -27,6 +27,8 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "basedpyright>=1.18",
+    "commitizen>=3.29",
     "detect-secrets>=1.5",
     "hypothesis>=6.112",
     "pre-commit>=3.8",
@@ -36,8 +38,12 @@ dev = [
 ]
 quality = [
     "bandit[toml]>=1.7",
-    "basedpyright>=1.18",
+    "interrogate>=1.7",
     "pip-audit>=2.7",
+    "radon>=6.0",
+    "refurb>=2.0",
+    "vulture>=2.13",
+    "xenon>=0.9",
 ]
 docs = ["mkdocs-material>=9.5", "mkdocstrings[python]>=0.26"]
 
@@ -51,7 +57,7 @@ target-version = "py310"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "C4", "PTH", "RUF", "S", "D", "PL"]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "C4", "PTH", "RUF", "S", "D", "NPY", "PD", "PL"]
 # D401 não reconhece o imperativo em pt-BR; PLR0917 segue a mesma decisão de PLR0913
 ignore = ["D203", "D213", "D401", "PLR0913", "PLR0917", "RUF001", "RUF002", "RUF003"]
 
@@ -71,7 +77,10 @@ typeCheckingMode = "standard"
 testpaths = ["tests"]
 pythonpath = ["src", "tests"]
 addopts = "-ra --strict-markers"
-markers = ["smoke: testes rápidos usados no pre-commit"]
+markers = [
+    "smoke: testes rápidos (< 10 s) usados no pre-commit",
+    "slow: testes lentos (integração)",
+]
 
 [tool.coverage.run]
 source = ["src"]
@@ -80,6 +89,30 @@ branch = true
 [tool.coverage.report]
 fail_under = 80
 show_missing = true
+exclude_also = ["if __name__ == .__main__.:"]
+
+# Única lista de CVEs ignoradas (lida por scripts/audit_dependencies.py)
+[tool.pip-audit-ignore]
+"CVE-2026-137940" = { reason = "pillow 13.0.0 sem correção; o projeto não usa PIL.ImageMath", review_by = 2027-02-01 }
 
 [tool.bandit]
 exclude_dirs = ["tests", ".venv"]
+
+[tool.vulture]
+paths = ["src"]
+min_confidence = 80
+# parâmetros exigidos pela assinatura de settings_customise_sources (pydantic-settings)
+ignore_names = ["cls", "dotenv_settings", "file_secret_settings"]
+
+[tool.interrogate]
+fail-under = 90
+# __init__ é documentado na classe (NumPy); closures internas não são API
+ignore-init-method = true
+ignore-nested-functions = true
+exclude = ["tests"]
+
+[tool.commitizen]
+name = "cz_conventional_commits"
+version_provider = "pep621"
+tag_format = "v$version"
+update_changelog_on_bump = true
