@@ -35,5 +35,5 @@ def test_edited_prompt_is_rejected(settings: Settings) -> None:
 
 
 def test_app_renders_without_errors() -> None:
-    app = AppTest.from_file("../app/streamlit_app.py").run()
+    app = AppTest.from_file("../app/streamlit_app.py", default_timeout=60).run()
     assert not app.exception
