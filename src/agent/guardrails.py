@@ -46,6 +46,19 @@ class NumberClaim:
 
 
 def _read_number(token: str) -> tuple[tuple[float, int], ...]:
+    """Interpreta um trecho numérico em formato brasileiro ou com ponto decimal.
+
+    Parameters
+    ----------
+    token : str
+        Número como capturado por ``NUMBER_PATTERN``.
+
+    Returns
+    -------
+    tuple[tuple[float, int], ...]
+        Pares (valor, casas decimais). Há duas leituras quando um único ponto seguido de
+        três dígitos pode ser decimal ou separador de milhar.
+    """
     if "," in token:
         integer, _, fraction = token.replace(".", "").partition(",")
         return ((float(f"{integer}.{fraction}"), len(fraction)),)

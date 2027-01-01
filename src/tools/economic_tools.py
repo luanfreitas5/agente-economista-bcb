@@ -70,6 +70,7 @@ class EconomicTools:
     """
 
     def __init__(self, repository: BcbRepository, max_rows: int, today: date | None = None) -> None:
+        """Inicia a execução sem resultados registrados."""
         self._repository = repository
         self._max_rows = max_rows
         self._today = today or date.today()
@@ -106,6 +107,22 @@ class EconomicTools:
         """
 
         def build() -> ToolResult:
+            """Carrega a meta Selic e resume o período e suas mudanças.
+
+            Returns
+            -------
+            ToolResult
+                Resultado com os valores calculados e as fontes.
+
+            Raises
+            ------
+            NoDataError
+                Se não houver dados no período.
+            ValueError
+                Se uma data não estiver em AAAA-MM-DD.
+            DataSourceError
+                Se a fonte falhar ou os dados violarem o contrato.
+            """
             start, end = self._parse_range(start_date, end_date)
             frame = self._repository.load_series(SELIC, start, end)
             return self._series_result(
@@ -131,6 +148,22 @@ class EconomicTools:
         """
 
         def build() -> ToolResult:
+            """Carrega o IPCA mensal e acrescenta o acumulado do período.
+
+            Returns
+            -------
+            ToolResult
+                Resultado com os valores calculados e as fontes.
+
+            Raises
+            ------
+            NoDataError
+                Se não houver dados no período.
+            ValueError
+                Se um mês não estiver em AAAA-MM.
+            DataSourceError
+                Se a fonte falhar ou os dados violarem o contrato.
+            """
             start, end = parse_month(start_month), parse_month(end_month)
             frame = self._repository.load_series(IPCA, start, end)
             result = self._series_result("get_ipca_monthly", IPCA, frame, frame, start, end)
@@ -156,6 +189,22 @@ class EconomicTools:
         """
 
         def build() -> ToolResult:
+            """Carrega o câmbio e acrescenta a variação entre o primeiro e o último valor.
+
+            Returns
+            -------
+            ToolResult
+                Resultado com os valores calculados e as fontes.
+
+            Raises
+            ------
+            NoDataError
+                Se não houver dados no período.
+            ValueError
+                Se uma data não estiver em AAAA-MM-DD.
+            DataSourceError
+                Se a fonte falhar ou os dados violarem o contrato.
+            """
             start, end = self._parse_range(start_date, end_date)
             frame = self._repository.load_series(USD, start, end)
             result = self._series_result("get_usd_exchange_rate", USD, frame, frame, start, end)
@@ -184,6 +233,22 @@ class EconomicTools:
         """
 
         def build() -> ToolResult:
+            """Seleciona a coleta Focus mais recente, respeitando ``as_of_date``.
+
+            Returns
+            -------
+            ToolResult
+                Resultado com os valores calculados e as fontes.
+
+            Raises
+            ------
+            NoDataError
+                Se não houver coleta até ``as_of_date`` ou para a referência.
+            ValueError
+                Se o indicador, a referência ou a data forem inválidos.
+            DataSourceError
+                Se a fonte falhar ou os dados violarem o contrato.
+            """
             key = indicator.strip().lower()
             if key not in FOCUS_INDICATORS:
                 raise ValueError("Indicador deve ser ipca, selic ou cambio.")
@@ -235,6 +300,22 @@ class EconomicTools:
         """
 
         def build() -> ToolResult:
+            """Acumula a janela de IPCA; sem ``end_month``, usa o último mês disponível.
+
+            Returns
+            -------
+            ToolResult
+                Resultado com os valores calculados e as fontes.
+
+            Raises
+            ------
+            NoDataError
+                Se faltar algum mês da janela.
+            ValueError
+                Se ``months`` ou ``end_month`` forem inválidos.
+            DataSourceError
+                Se a fonte falhar ou os dados violarem o contrato.
+            """
             if not 1 <= months <= MAX_MONTHS:
                 raise ValueError(f"months deve estar entre 1 e {MAX_MONTHS}.")
             if end_month:
@@ -283,6 +364,22 @@ class EconomicTools:
         """
 
         def build() -> ToolResult:
+            """Resume os dois períodos e calcula a diferença do segundo para o primeiro.
+
+            Returns
+            -------
+            ToolResult
+                Resultado com os valores calculados e as fontes.
+
+            Raises
+            ------
+            NoDataError
+                Se um dos períodos não tiver dados.
+            ValueError
+                Se o indicador ou uma data forem inválidos.
+            DataSourceError
+                Se a fonte falhar ou os dados violarem o contrato.
+            """
             key = indicator.strip().lower()
             if key not in SERIES_BY_NAME:
                 raise ValueError("Indicador deve ser selic, ipca ou cambio.")
@@ -329,6 +426,22 @@ class EconomicTools:
         """
 
         def build() -> ToolResult:
+            """Cruza o IPCA realizado com a última expectativa Focus de cada mês.
+
+            Returns
+            -------
+            ToolResult
+                Resultado com os valores calculados e as fontes.
+
+            Raises
+            ------
+            NoDataError
+                Se nenhum mês tiver realizado e expectativa.
+            ValueError
+                Se um mês for inválido ou o intervalo exceder o máximo.
+            DataSourceError
+                Se a fonte falhar ou os dados violarem o contrato.
+            """
             start, end = parse_month(start_month), parse_month(end_month)
             months = []
             month = start
@@ -377,6 +490,27 @@ class EconomicTools:
     # ---------------------------------------------------------------------- apoio
 
     def _parse_range(self, start_text: str, end_text: str) -> tuple[date, date]:
+        """Converte as datas do período, limitando o fim à data de referência.
+
+        Parameters
+        ----------
+        start_text : str
+            Data inicial AAAA-MM-DD.
+        end_text : str
+            Data final AAAA-MM-DD; datas futuras são trocadas pela data de referência.
+
+        Returns
+        -------
+        tuple[date, date]
+            Início e fim do período.
+
+        Raises
+        ------
+        ValueError
+            Se uma data não estiver no formato ISO.
+        NoDataError
+            Se o início for posterior ao fim já limitado.
+        """
         start, end = date.fromisoformat(start_text), date.fromisoformat(end_text)
         # A meta Selic é publicada até a próxima reunião do Copom: não devolver datas futuras.
         end = min(end, self._today)
@@ -385,6 +519,18 @@ class EconomicTools:
         return start, end
 
     def _serialize_rows(self, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Prepara as linhas para JSON, mantendo apenas as últimas ``max_rows``.
+
+        Parameters
+        ----------
+        rows : list[dict[str, Any]]
+            Linhas em ordem cronológica.
+
+        Returns
+        -------
+        list[dict[str, Any]]
+            Cópias das linhas finais, com datas em texto ISO.
+        """
         return [
             {k: v.isoformat() if isinstance(v, date) else v for k, v in row.items()}
             for row in rows[-self._max_rows :]
@@ -399,6 +545,33 @@ class EconomicTools:
         start: date,
         end: date,
     ) -> ToolResult:
+        """Monta o resultado de uma série com estatísticas, linhas e fonte.
+
+        Parameters
+        ----------
+        tool : str
+            Nome da ferramenta.
+        series : SeriesInfo
+            Série do SGS consultada.
+        frame : pl.DataFrame
+            Dados completos, base das estatísticas e das datas extremas.
+        rows : pl.DataFrame
+            Linhas devolvidas ao modelo, truncadas em ``max_rows``.
+        start : date
+            Início do período solicitado.
+        end : date
+            Fim do período solicitado.
+
+        Returns
+        -------
+        ToolResult
+            Resultado ``ok``; ``truncated`` indica que houve corte de linhas.
+
+        Raises
+        ------
+        NoDataError
+            Se ``frame`` estiver vazio.
+        """
         stats = compute_period_stats(frame)
         values: dict[str, float | int | str] = {k: round(v, 4) for k, v in stats.items()}
         values["first_date"] = frame["date"].min().isoformat()  # type: ignore[union-attr]
@@ -413,6 +586,22 @@ class EconomicTools:
         )
 
     def _execute(self, name: str, build: Callable[[], ToolResult]) -> str:
+        """Executa uma ferramenta, convertendo falhas esperadas em resultado para o modelo.
+
+        Todo resultado, inclusive de erro, é registrado em ``self.results`` e em um span.
+
+        Parameters
+        ----------
+        name : str
+            Nome da ferramenta.
+        build : Callable[[], ToolResult]
+            Função que produz o resultado.
+
+        Returns
+        -------
+        str
+            ``ToolResult`` serializado em JSON, com status ``ok``, ``sem_dados`` ou ``erro``.
+        """
         with tracer.start_as_current_span(f"tool.{name}") as span:
             try:
                 result = build()

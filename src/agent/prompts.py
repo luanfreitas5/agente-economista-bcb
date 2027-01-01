@@ -27,10 +27,48 @@ def compute_prompt_hash(spec: dict[str, Any]) -> str:
 
 
 def _read_spec(prompts_dir: Path, prompt_id: str) -> dict[str, Any]:
+    """Lê o YAML de uma versão de prompt.
+
+    Parameters
+    ----------
+    prompts_dir : Path
+        Pasta dos prompts.
+    prompt_id : str
+        Nome do arquivo, sem a extensão ``.yaml``.
+
+    Returns
+    -------
+    dict[str, Any]
+        Conteúdo do YAML.
+
+    Raises
+    ------
+    FileNotFoundError
+        Se o arquivo do prompt não existir.
+    yaml.YAMLError
+        Se o YAML for inválido.
+    """
     return yaml.safe_load((prompts_dir / f"{prompt_id}.yaml").read_text(encoding="utf-8"))
 
 
 def _read_lock(prompts_dir: Path) -> dict[str, str]:
+    """Lê os hashes das versões já lançadas.
+
+    Parameters
+    ----------
+    prompts_dir : Path
+        Pasta dos prompts.
+
+    Returns
+    -------
+    dict[str, str]
+        Hash por identificador de prompt; vazio se o lock ainda não existir.
+
+    Raises
+    ------
+    json.JSONDecodeError
+        Se o lock estiver corrompido.
+    """
     path = prompts_dir / "prompts.lock.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 

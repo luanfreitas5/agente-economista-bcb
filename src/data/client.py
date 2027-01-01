@@ -28,6 +28,7 @@ class HttpFetcher:
     def __init__(
         self, settings: HttpSettings, transport: httpx.BaseTransport | None = None
     ) -> None:
+        """Cria o cliente HTTP com os timeouts configurados e identificação do projeto."""
         self._settings = settings
         self._client = httpx.Client(
             timeout=httpx.Timeout(settings.timeout_s, connect=settings.connect_timeout_s),

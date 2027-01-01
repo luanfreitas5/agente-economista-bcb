@@ -36,6 +36,7 @@ class BcbRepository:
     """
 
     def __init__(self, settings: Settings, fetcher: HttpFetcher | None = None) -> None:
+        """Define as pastas das camadas bronze, silver e gold sob ``data_dir``."""
         data_dir = settings.paths.resolve("data_dir")
         self.silver_dir = data_dir / "silver"
         self.gold_dir = data_dir / "gold"
@@ -43,6 +44,27 @@ class BcbRepository:
         self._fetcher = fetcher or HttpFetcher(settings.http)
 
     def _fetch_cached(self, source: str, url: str) -> tuple[bytes, bool]:
+        """Obtém o corpo da resposta do cache válido ou, na falta dele, da rede.
+
+        Não grava snapshot do que foi baixado.
+
+        Parameters
+        ----------
+        source : str
+            Nome da fonte de dados.
+        url : str
+            URL completa da requisição.
+
+        Returns
+        -------
+        tuple[bytes, bool]
+            Conteúdo e indicador de que ele veio do cache.
+
+        Raises
+        ------
+        DataSourceError
+            Se o download falhar.
+        """
         cached = self._store.load(source, url)
         if cached is not None:
             return cached, True
@@ -109,6 +131,31 @@ class BcbRepository:
         path: Path,
         key: str,
     ) -> pl.DataFrame:
+        """Aplica o contrato de dados e acumula o resultado no Parquet de destino.
+
+        Em chaves repetidas, prevalece o dado novo.
+
+        Parameters
+        ----------
+        schema : type[SeriesSchema] | type[FocusSchema]
+            Contrato pandera aplicado a ``frame``.
+        frame : pl.DataFrame
+            Dados recém-convertidos.
+        path : Path
+            Arquivo Parquet de destino.
+        key : str
+            Coluna que identifica cada linha e ordena o arquivo.
+
+        Returns
+        -------
+        pl.DataFrame
+            Somente os dados recebidos, sem o histórico acumulado.
+
+        Raises
+        ------
+        DataSourceError
+            Se os dados violarem o contrato; nada é gravado.
+        """
         try:
             schema.validate(frame, lazy=True)
         except (pandera.errors.SchemaError, pandera.errors.SchemaErrors) as exc:

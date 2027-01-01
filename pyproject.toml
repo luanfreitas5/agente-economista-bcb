@@ -106,9 +106,6 @@ ignore_names = ["cls", "dotenv_settings", "file_secret_settings"]
 
 [tool.interrogate]
 fail-under = 90
-# __init__ é documentado na classe (NumPy); closures internas não são API
-ignore-init-method = true
-ignore-nested-functions = true
 exclude = ["tests"]
 
 [tool.commitizen]

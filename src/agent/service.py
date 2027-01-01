@@ -59,6 +59,7 @@ class AgentService:
         model_factory: Callable[[], Model] | None = None,
         today: date | None = None,
     ) -> None:
+        """Monta as dependências padrão e carrega o prompt, conferindo o hash antes de atender."""
         self._settings = settings
         self._repository = repository or BcbRepository(settings)
         self._model_factory = model_factory or (lambda: build_model(settings))
@@ -131,6 +132,20 @@ class AgentService:
         )
 
     def _refuse(self, reason: str, **details: object) -> AgentAnswer:
+        """Monta a resposta de recusa, identificando o prompt usado.
+
+        Parameters
+        ----------
+        reason : str
+            Motivo da recusa, inserido na mensagem ao usuário.
+        **details : object
+            Campos adicionais de ``AgentAnswer``.
+
+        Returns
+        -------
+        AgentAnswer
+            Resposta com ``refused=True``.
+        """
         return AgentAnswer(
             answer=REFUSAL.format(reason=reason),
             refused=True,

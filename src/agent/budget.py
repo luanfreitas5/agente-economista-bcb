@@ -11,9 +11,20 @@ from schemas.results import Usage
 
 
 class RunBudget:
-    """Contabiliza chamadas, tokens e custo de uma execução."""
+    """Contabiliza chamadas, tokens e custo de uma execução.
+
+    Parameters
+    ----------
+    limits : LimitSettings
+        Máximos de chamadas, tokens e custo.
+    pricing : PricingSettings
+        Preço por milhão de tokens de cada modelo.
+    model_id : str
+        Modelo usado na execução.
+    """
 
     def __init__(self, limits: LimitSettings, pricing: PricingSettings, model_id: str) -> None:
+        """Inicia a contabilidade zerada; o custo fica ``None`` se o modelo não tiver preço."""
         self._limits = limits
         self._pricing = pricing
         self._model_id = model_id
@@ -55,6 +66,25 @@ def guard_model(model: Model, budget: RunBudget, prompt_sha256: str) -> Model:
     original = model.invoke
 
     def invoke(*args: Any, **kwargs: Any) -> Any:
+        """Chama o modelo somente dentro dos limites e registra o consumo em um span.
+
+        Parameters
+        ----------
+        *args : Any
+            Argumentos posicionais repassados a ``model.invoke``.
+        **kwargs : Any
+            Argumentos nomeados repassados a ``model.invoke``.
+
+        Returns
+        -------
+        Any
+            Resposta original do modelo, sem alterações.
+
+        Raises
+        ------
+        BudgetExceededError
+            Se algum limite já tiver sido atingido; o modelo não é chamado.
+        """
         budget.check()
         with tracer.start_as_current_span("llm.generate") as span:
             response = original(*args, **kwargs)

@@ -28,10 +28,25 @@ class SnapshotStore:
     """
 
     def __init__(self, bronze_dir: Path, ttl_hours: float) -> None:
+        """Define a raiz e a validade do cache, sem criar nada em disco."""
         self._bronze_dir = bronze_dir
         self._ttl = timedelta(hours=ttl_hours)
 
     def _request_dir(self, source: str, url: str) -> Path:
+        """Calcula a pasta dos snapshots de uma requisição.
+
+        Parameters
+        ----------
+        source : str
+            Nome da fonte de dados.
+        url : str
+            URL completa; o início do seu SHA-256 identifica a pasta.
+
+        Returns
+        -------
+        Path
+            Caminho dentro da camada bronze, que pode ainda não existir.
+        """
         key = hashlib.sha256(url.encode("utf-8")).hexdigest()[:16]
         return self._bronze_dir / source / key
 

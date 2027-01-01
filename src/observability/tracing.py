@@ -19,9 +19,16 @@ _provider: TracerProvider | None = None
 
 
 class JsonlSpanExporter(SpanExporter):
-    """Grava um span por linha em arquivo local."""
+    """Grava um span por linha em arquivo local.
+
+    Parameters
+    ----------
+    path : Path
+        Arquivo JSONL de destino.
+    """
 
     def __init__(self, path: Path) -> None:
+        """Cria a pasta do arquivo de traces, se necessário."""
         path.parent.mkdir(parents=True, exist_ok=True)
         self._path = path
 
